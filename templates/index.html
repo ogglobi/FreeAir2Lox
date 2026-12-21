@@ -1196,6 +1196,16 @@
             <div style="width: 1px; height: 24px; background-color: var(--border-color);"></div>
             <button
                 class="btn-header-action"
+                title="API-Key anzeigen (für Home Assistant)"
+                onclick="showGlobalApiKey()"
+                style="background: none; border: none; color: var(--accent-blue, #3b82f6); cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.8rem; border-radius: 4px; transition: background-color 0.2s;"
+            >
+                <i class="bi bi-key"></i>
+                <span style="font-size: 0.9rem;">API-Key</span>
+            </button>
+            <div style="width: 1px; height: 24px; background-color: var(--border-color);"></div>
+            <button
+                class="btn-header-action"
                 title="Admin-Einstellungen"
                 onclick="showAdminControlModal()"
                 style="background: none; border: none; color: var(--accent-green); cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.8rem; border-radius: 4px; transition: background-color 0.2s;"

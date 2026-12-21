@@ -3154,6 +3154,51 @@ async function testServer(serverId) {
 }
 
 // Regenerate Server API Key
+// Show global API key (for Home Assistant integration)
+async function showGlobalApiKey() {
+    try {
+        // Try to get the default server's API key
+        const res = await fetch('/api/loxone/servers/default');
+        
+        if (res.ok) {
+            const server = await res.json();
+            if (server.api_key) {
+                const key = server.api_key;
+                if (confirm(`🔑 FreeAir2Lox API-Key:\n\n${key}\n\nKlicken Sie OK zum Kopieren in die Zwischenablage.\n\nVerwenden Sie diesen Key in der Home Assistant Integration.`)) {
+                    navigator.clipboard.writeText(key).then(() => {
+                        showAlert('API-Key in Zwischenablage kopiert ✓', 'success');
+                    }).catch(() => {
+                        showAlert('Key: ' + key, 'info');
+                    });
+                }
+                return;
+            }
+        }
+        
+        // Fallback: try the old endpoint
+        const res2 = await fetch('/api/auth/get-api-key');
+        if (res2.ok) {
+            const data = await res2.json();
+            if (data.api_key) {
+                const key = data.api_key;
+                if (confirm(`🔑 FreeAir2Lox API-Key:\n\n${key}\n\nKlicken Sie OK zum Kopieren in die Zwischenablage.`)) {
+                    navigator.clipboard.writeText(key).then(() => {
+                        showAlert('API-Key in Zwischenablage kopiert ✓', 'success');
+                    }).catch(() => {
+                        showAlert('Key: ' + key, 'info');
+                    });
+                }
+                return;
+            }
+        }
+        
+        showAlert('Kein API-Key gefunden. Bitte zuerst in den Admin-Einstellungen einen Loxone-Server konfigurieren.', 'error');
+    } catch (err) {
+        console.error('[SHOW_GLOBAL_API_KEY]', err);
+        showAlert('Fehler beim Laden des API-Keys: ' + err.message, 'error');
+    }
+}
+
 async function showApiKey(serverId) {
     try {
         const res = await fetch(`/api/loxone/servers/${serverId}`);
