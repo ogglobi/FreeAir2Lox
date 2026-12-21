@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+      - 'dev-*'
+      - 'feature/*'
+      - 'hotfix/*'
     tags:
       - 'v*.*.*'
   pull_request:
@@ -46,6 +49,8 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=sha,prefix={{branch}}-
             type=raw,value=latest,enable={{is_default_branch}}
+          flavor: |
+            latest=false
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
