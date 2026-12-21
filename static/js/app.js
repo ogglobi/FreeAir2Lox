@@ -2968,6 +2968,9 @@ async function loadServersForModal() {
                             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">ID: ${escapeHtml(server.id)}</div>
                         </div>
                         <div style="display: flex; gap: 0.5rem;">
+                            <button class="btn-icon" onclick="showApiKey('${escapeHtml(server.id)}')" title="API-Key anzeigen">
+                                <i class="bi bi-key"></i>
+                            </button>
                             <button class="btn-icon" onclick="editServer('${escapeHtml(server.id)}')" title="Bearbeiten">
                                 <i class="bi bi-pencil"></i>
                             </button>
@@ -3151,6 +3154,30 @@ async function testServer(serverId) {
 }
 
 // Regenerate Server API Key
+async function showApiKey(serverId) {
+    try {
+        const res = await fetch(`/api/loxone/servers/${serverId}`);
+        const server = await res.json();
+        
+        if (res.ok && server.api_key) {
+            // Show key in a prompt with copy option
+            const key = server.api_key;
+            if (confirm(`API-Key für ${server.name || serverId}:\n\n${key}\n\nKlicken Sie OK zum Kopieren in die Zwischenablage.`)) {
+                navigator.clipboard.writeText(key).then(() => {
+                    showAlert('API-Key in Zwischenablage kopiert ✓', 'success');
+                }).catch(() => {
+                    showAlert('Key: ' + key, 'info');
+                });
+            }
+        } else {
+            showAlert('Kein API-Key gefunden', 'error');
+        }
+    } catch (err) {
+        console.error('[SHOW_API_KEY]', err);
+        showAlert('Fehler beim Laden des API-Keys: ' + err.message, 'error');
+    }
+}
+
 async function regenerateServerKey(serverId) {
     if (!confirm('API-Key wirklich neu generieren? Dies wird den aktuellen Key ungültig machen.')) {
         return;

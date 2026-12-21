@@ -14,12 +14,31 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
+# Schema with descriptions for better UX
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_HOST): str,
-        vol.Required(CONF_API_KEY): str,
+        vol.Required(
+            CONF_HOST, 
+            description={"suggested_value": "192.168.10.214"}
+        ): str,
+        vol.Required(
+            CONF_API_KEY,
+            description={"suggested_value": ""}
+        ): str,
     }
 )
+
+# Descriptions shown in the UI
+DESCRIPTIONS = {
+    "title": "FreeAir2Lox Verbindung einrichten",
+    "description": (
+        "Gib die IP-Adresse deines FreeAir2Lox Containers und den API-Key ein.\n\n"
+        "**Host:** Die IP-Adresse deines Containers (z.B. 192.168.10.214)\n\n"
+        "**API-Key:** Findest du in der FreeAir2Lox Web-UI unter "
+        "Loxone → Server verwalten, oder in der Browser-Konsole mit:\n"
+        "`fetch('/api/auth/get-api-key').then(r=>r.json()).then(d=>console.log(d.api_key))`"
+    ),
+}
 
 
 class FreeAir2LoxConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -67,4 +86,5 @@ class FreeAir2LoxConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=STEP_USER_DATA_SCHEMA,
             errors=errors,
+            description_placeholders=DESCRIPTIONS,
         )
