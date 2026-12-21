@@ -454,6 +454,23 @@ def before_request():
         logger.warning(f"Unauthorized command request from {request.remote_addr}")
         return jsonify({'error': 'Invalid or missing API Key'}), 401
 
+    # v1.4.1: Allow API-Key authentication for read-only API endpoints
+    # (e.g. for Home Assistant integration polling /api/devices, /api/device-values/<id>)
+    if request.path.startswith('/api/') and request.method in ('GET', 'HEAD'):
+        auth_header = request.headers.get('Authorization', '')
+        if auth_header.startswith('Bearer '):
+            api_key = auth_header[7:]  # Remove 'Bearer ' prefix
+
+            if config_mgr:
+                # Check against ALL configured Loxone servers
+                for server in config_mgr.get_loxone_servers():
+                    if api_key == server.api_key:
+                        return  # API Key valid, allow read request
+
+                # Fallback: Check old single-server config for backward compatibility
+                if api_key == config_mgr.config.get('loxone', {}).get('api_key'):
+                    return  # Old API key still valid
+
     # Check if first setup is still in progress - allow device and loxone API setup without auth
     if config_mgr and config_mgr.is_first_setup():
         if (request.path in ['/api/devices', '/api/loxone'] or
