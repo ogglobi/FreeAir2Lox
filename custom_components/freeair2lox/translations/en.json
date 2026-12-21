@@ -3,16 +3,23 @@
     "step": {
       "user": {
         "title": "FreeAir2Lox Verbindung einrichten",
-        "description": "Gib die IP-Adresse deines FreeAir2Lox Containers und den API-Key ein.\n\n**Host:** Die IP-Adresse deines Containers (z.B. 192.168.10.214)\n\n**API-Key:** Findest du in der FreeAir2Lox Web-UI unter Loxone → Server verwalten, oder in der Browser-Konsole mit:\n`fetch('/api/auth/get-api-key').then(r=>r.json()).then(d=>console.log(d.api_key))`",
+        "description": "**Schritt 1: Verbindung**\n\nGib die IP-Adresse deines FreeAir2Lox Containers und den API-Key ein.\n\n{host_hint}\n\n{key_hint}",
         "data": {
           "host": "Host (IP-Adresse)",
           "api_key": "API-Key"
+        }
+      },
+      "select_devices": {
+        "title": "Geräte auswählen",
+        "description": "**Schritt 2: Geräte-Auswahl**\n\n{device_count} Geräte gefunden.\n\n{hint}",
+        "data": {
+          "selected_devices": "Ausgewählte Geräte"
         }
       }
     },
     "error": {
       "cannot_connect": "Verbindung fehlgeschlagen. Bitte überprüfe die IP-Adresse.",
-      "invalid_auth": "Ungültiger API-Key. Bitte überprüfe den Key in der FreeAir2Lox Web-UI.",
+      "invalid_auth": "Ungültiger API-Key. Klicke auf den API-Key Button in der FreeAir2Lox Web-UI.",
       "unknown": "Unerwarteter Fehler"
     },
     "abort": {

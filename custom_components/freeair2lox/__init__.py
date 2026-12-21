@@ -35,9 +35,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up FreeAir2Lox from a config entry."""
     host = entry.data[CONF_HOST]
     api_key = entry.data[CONF_API_KEY]
+    selected_devices = entry.data.get("selected_devices", [])  # Empty = all devices
 
     session = async_get_clientsession(hass)
-    coordinator = FreeAir2LoxCordinator(hass, host, api_key, session)
+    coordinator = FreeAir2LoxCordinator(hass, host, api_key, session, selected_devices)
 
     await coordinator.async_config_entry_first_refresh()
 
@@ -65,6 +66,7 @@ class FreeAir2LoxCordinator(DataUpdateCoordinator):
         host: str,
         api_key: str,
         session: aiohttp.ClientSession,
+        selected_devices: list[str] | None = None,
     ) -> None:
         """Initialize coordinator."""
         super().__init__(
@@ -77,6 +79,7 @@ class FreeAir2LoxCordinator(DataUpdateCoordinator):
         self.api_key = api_key
         self.session = session
         self._devices: dict[str, dict[str, Any]] = {}
+        self._selected_devices = selected_devices or []  # Empty = all devices
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch data from API."""
@@ -89,8 +92,21 @@ class FreeAir2LoxCordinator(DataUpdateCoordinator):
                     raise UpdateFailed(f"Error fetching data: {resp.status}")
                 data = await resp.json()
                 
-                # Store devices for entity access
-                self._devices = {dev["id"]: dev for dev in data if dev.get("last_data")}
+                # Filter devices if selection is active
+                all_devices = {dev["id"]: dev for dev in data if dev.get("last_data")}
+                
+                if self._selected_devices:
+                    # Only keep selected devices
+                    self._devices = {
+                        dev_id: dev 
+                        for dev_id, dev in all_devices.items() 
+                        if dev_id in self._selected_devices
+                    }
+                else:
+                    # No selection = all devices
+                    self._devices = all_devices
+                
+                _LOGGER.debug(f"FreeAir2Lox: {len(self._devices)} devices active (selected: {self._selected_devices or 'all'})")
                 return data
         except aiohttp.ClientError as err:
             raise UpdateFailed(f"Error communicating with API: {err}") from err
