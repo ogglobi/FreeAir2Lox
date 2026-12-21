@@ -471,6 +471,26 @@ def before_request():
                 if api_key == config_mgr.config.get('loxone', {}).get('api_key'):
                     return  # Old API key still valid
 
+    # v1.4.2: Allow API-Key authentication for control endpoints (POST)
+    # Enables Home Assistant integration to send commands via /api/device-control
+    if request.path in ['/api/device-control'] and request.method == 'POST':
+        auth_header = request.headers.get('Authorization', '')
+        if auth_header.startswith('Bearer '):
+            api_key = auth_header[7:]  # Remove 'Bearer ' prefix
+
+            if config_mgr:
+                # Check against ALL configured Loxone servers
+                for server in config_mgr.get_loxone_servers():
+                    if api_key == server.api_key:
+                        return  # API Key valid, allow control request
+
+                # Fallback: Check old single-server config for backward compatibility
+                if api_key == config_mgr.config.get('loxone', {}).get('api_key'):
+                    return  # Old API key still valid
+
+        logger.warning(f"Unauthorized control request from {request.remote_addr}")
+        return jsonify({'error': 'Invalid or missing API Key'}), 401
+
     # Check if first setup is still in progress - allow device and loxone API setup without auth
     if config_mgr and config_mgr.is_first_setup():
         if (request.path in ['/api/devices', '/api/loxone'] or
