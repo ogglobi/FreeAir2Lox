@@ -1,0 +1,12 @@
+{
+  "domain": "freeair2lox",
+  "name": "FreeAir2Lox",
+  "codeowners": ["@ogglobi"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/ogglobi/FreeAir2Lox",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "requirements": ["aiohttp>=3.9.0"],
+  "version": "1.0.0"
+}
