@@ -3163,14 +3163,7 @@ async function showGlobalApiKey() {
         if (res.ok) {
             const server = await res.json();
             if (server.api_key) {
-                const key = server.api_key;
-                if (confirm(`🔑 FreeAir2Lox API-Key:\n\n${key}\n\nKlicken Sie OK zum Kopieren in die Zwischenablage.\n\nVerwenden Sie diesen Key in der Home Assistant Integration.`)) {
-                    navigator.clipboard.writeText(key).then(() => {
-                        showAlert('API-Key in Zwischenablage kopiert ✓', 'success');
-                    }).catch(() => {
-                        showAlert('Key: ' + key, 'info');
-                    });
-                }
+                showApiKeyDialog(server.api_key, server.name || 'Default');
                 return;
             }
         }
@@ -3180,14 +3173,7 @@ async function showGlobalApiKey() {
         if (res2.ok) {
             const data = await res2.json();
             if (data.api_key) {
-                const key = data.api_key;
-                if (confirm(`🔑 FreeAir2Lox API-Key:\n\n${key}\n\nKlicken Sie OK zum Kopieren in die Zwischenablage.`)) {
-                    navigator.clipboard.writeText(key).then(() => {
-                        showAlert('API-Key in Zwischenablage kopiert ✓', 'success');
-                    }).catch(() => {
-                        showAlert('Key: ' + key, 'info');
-                    });
-                }
+                showApiKeyDialog(data.api_key, 'FreeAir2Lox');
                 return;
             }
         }
@@ -3197,6 +3183,93 @@ async function showGlobalApiKey() {
         console.error('[SHOW_GLOBAL_API_KEY]', err);
         showAlert('Fehler beim Laden des API-Keys: ' + err.message, 'error');
     }
+}
+
+// Helper function to show API key with copy fallback
+function showApiKeyDialog(key, serverName) {
+    // Create a modal-like dialog
+    const dialog = document.createElement('div');
+    dialog.style.cssText = `
+        position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.7); z-index: 10000;
+        display: flex; align-items: center; justify-content: center;
+    `;
+    
+    dialog.innerHTML = `
+        <div style="background: var(--bg-secondary, #1e293b); border-radius: 12px; padding: 1.5rem; max-width: 500px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.5);">
+            <h3 style="margin: 0 0 1rem 0; color: var(--accent-green, #22c55e);">🔑 API-Key</h3>
+            <p style="margin: 0 0 0.5rem 0; color: var(--text-muted, #94a3b8); font-size: 0.9rem;">
+                Server: ${escapeHtml(serverName)}
+            </p>
+            <textarea id="api-key-text" readonly style="
+                width: 100%; 
+                padding: 0.75rem; 
+                border-radius: 8px; 
+                border: 1px solid var(--border-color, #334155);
+                background: var(--bg-tertiary, #0f172a);
+                color: var(--text-primary, #f1f5f9);
+                font-family: monospace;
+                font-size: 0.9rem;
+                resize: none;
+                height: 60px;
+            ">${key}</textarea>
+            <p style="margin: 0.75rem 0 0 0; color: var(--text-muted, #94a3b8); font-size: 0.85rem;">
+                ⌘/Strg+C zum Kopieren, oder manuell markieren
+            </p>
+            <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                <button onclick="copyApiKeyToClipboard()" style="
+                    flex: 1; padding: 0.6rem 1rem; border-radius: 6px; border: none;
+                    background: var(--accent-blue, #3b82f6); color: white; cursor: pointer; font-weight: 500;
+                ">📋 Kopieren</button>
+                <button onclick="this.closest('div[style*=\\'position: fixed\\']').remove()" style="
+                    padding: 0.6rem 1rem; border-radius: 6px; border: 1px solid var(--border-color, #334155);
+                    background: transparent; color: var(--text-muted, #94a3b8); cursor: pointer;
+                ">Schließen</button>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(dialog);
+    
+    // Auto-select the text for easy copying
+    const textarea = dialog.querySelector('#api-key-text');
+    textarea.select();
+    textarea.focus();
+}
+
+// Copy API key with multiple fallback methods
+async function copyApiKeyToClipboard() {
+    const textarea = document.getElementById('api-key-text');
+    if (!textarea) return;
+    
+    const text = textarea.value;
+    
+    // Method 1: Modern Clipboard API (requires HTTPS or localhost)
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+            await navigator.clipboard.writeText(text);
+            showAlert('API-Key in Zwischenablage kopiert ✓', 'success');
+            return;
+        } catch (e) {
+            console.log('Clipboard API failed, trying fallback...', e);
+        }
+    }
+    
+    // Method 2: Fallback using execCommand (works on HTTP)
+    try {
+        textarea.select();
+        textarea.setSelectionRange(0, 99999); // For mobile devices
+        const successful = document.execCommand('copy');
+        if (successful) {
+            showAlert('API-Key in Zwischenablage kopiert ✓', 'success');
+            return;
+        }
+    } catch (e) {
+        console.log('execCommand failed:', e);
+    }
+    
+    // Method 3: Tell user to copy manually
+    showAlert('Bitte manuell kopieren: Text markiert → Strg+C', 'info');
 }
 
 async function showApiKey(serverId) {
