@@ -4,9 +4,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import aiohttp
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import FreeAir2LoxCordinator, FreeAir2LoxEntity
@@ -58,9 +59,43 @@ class FreeAir2LoxComfortSelect(FreeAir2LoxEntity, SelectEntity):
         for key, val in COMFORT_LEVELS.items():
             if val == option:
                 _LOGGER.info(f"Setting comfort level {key} for device {self.device_id}")
-                # Note: POST requires session auth - would need to implement login flow
-                # For now, just log it. Full implementation would use /api/device-control
+                await self._send_command(comfort_level=key)
                 break
+
+    async def _send_command(self, comfort_level: int | None = None, operating_mode: int | None = None) -> bool:
+        """Send command to FreeAir2Lox API."""
+        host = self.coordinator.host
+        api_key = self.coordinator.api_key
+        session = self.coordinator.session
+        
+        url = f"http://{host}/api/device-control"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        
+        payload: dict[str, Any] = {"device_id": self.device_id}
+        if comfort_level is not None:
+            payload["comfort_level"] = comfort_level
+        if operating_mode is not None:
+            payload["operating_mode"] = operating_mode
+        
+        try:
+            async with session.post(url, json=payload, headers=headers, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    if data.get("success"):
+                        _LOGGER.info(f"✅ Command sent successfully to {self.device_id}")
+                        return True
+                    else:
+                        _LOGGER.error(f"Command failed: {data.get('error')}")
+                        return False
+                else:
+                    _LOGGER.error(f"HTTP error {resp.status}: {await resp.text()}")
+                    return False
+        except Exception as err:
+            _LOGGER.error(f"Error sending command: {err}")
+            return False
 
 
 class FreeAir2LoxModeSelect(FreeAir2LoxEntity, SelectEntity):
@@ -79,6 +114,9 @@ class FreeAir2LoxModeSelect(FreeAir2LoxEntity, SelectEntity):
     def current_option(self) -> str | None:
         """Return the current selected option."""
         mode = self._device_data.get("last_data", {}).get("operating_mode")
+        # Map mode 0 to 1 (both mean Comfort in FreeAir)
+        if mode == 0:
+            mode = 1
         if mode is not None and mode in OPERATING_MODES:
             return OPERATING_MODES[mode]
         return None
@@ -88,4 +126,40 @@ class FreeAir2LoxModeSelect(FreeAir2LoxEntity, SelectEntity):
         for key, val in OPERATING_MODES.items():
             if val == option:
                 _LOGGER.info(f"Setting operating mode {key} for device {self.device_id}")
+                await self._send_command(operating_mode=key)
                 break
+
+    async def _send_command(self, comfort_level: int | None = None, operating_mode: int | None = None) -> bool:
+        """Send command to FreeAir2Lox API."""
+        host = self.coordinator.host
+        api_key = self.coordinator.api_key
+        session = self.coordinator.session
+        
+        url = f"http://{host}/api/device-control"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        
+        payload: dict[str, Any] = {"device_id": self.device_id}
+        if comfort_level is not None:
+            payload["comfort_level"] = comfort_level
+        if operating_mode is not None:
+            payload["operating_mode"] = operating_mode
+        
+        try:
+            async with session.post(url, json=payload, headers=headers, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    if data.get("success"):
+                        _LOGGER.info(f"✅ Command sent successfully to {self.device_id}")
+                        return True
+                    else:
+                        _LOGGER.error(f"Command failed: {data.get('error')}")
+                        return False
+                else:
+                    _LOGGER.error(f"HTTP error {resp.status}: {await resp.text()}")
+                    return False
+        except Exception as err:
+            _LOGGER.error(f"Error sending command: {err}")
+            return False

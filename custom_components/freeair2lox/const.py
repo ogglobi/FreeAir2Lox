@@ -23,8 +23,9 @@ SENSOR_DESCRIPTIONS = {
     "air_density": {"name": "Luftdichte", "unit": "kg/m³", "device_class": None, "icon": "mdi:weight"},
 }
 
-# Comfort level options for Select entity
-COMFORT_LEVELS = {1: "Stufe 1 (Minimal)", 2: "Stufe 2 (Niedrig)", 3: "Stufe 3 (Mittel)", 4: "Stufe 4 (Hoch)"}
+# Comfort level options for Select entity (FreeAir supports 1-5)
+COMFORT_LEVELS = {1: "Stufe 1 (Minimal)", 2: "Stufe 2 (Niedrig)", 3: "Stufe 3 (Mittel)", 4: "Stufe 4 (Hoch)", 5: "Stufe 5 (Max)"}
 
-# Operating mode options for Select entity
-OPERATING_MODES = {0: "Auto", 1: "Manual", 2: "Party", 3: "Away"}
+# Operating mode options for Select entity (FreeAir native modes)
+# Note: Mode 0 and 1 both mean "Comfort" - we use 1 as canonical
+OPERATING_MODES = {1: "Comfort", 2: "Sleep", 3: "Turbo", 4: "Cool"}
